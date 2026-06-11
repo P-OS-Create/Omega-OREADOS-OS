@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html><head><script src="https://cdn.tailwindcss.com"></script></head>
+<body class="bg-gray-900 text-white"><div class="p-4"><h1 class="text-2xl">♾️ Ω‑ƆREADƆS OS</h1>
+<div>Balance: <span id="balance">0</span></div>
+<input id="chatinput" class="bg-gray-700 p-2 rounded"><button id="chatsend" class="bg-blue-600 p-2">Send</button>
+<div id="chatlog"></div>
+<input id="cmdinput" class="bg-gray-700 p-2 rounded"><button id="cmdsend" class="bg-green-600 p-2">Execute</button>
+<div id="cmdoutput"></div>
+<script>
+const updateBalance=()=>fetch('/api/balance').then(r=>r.json()).then(d=>document.getElementById('balance').innerText=d.balance);
+document.getElementById('chatsend').onclick=()=>{let msg=document.getElementById('chatinput').value;fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg})}).then(r=>r.json()).then(d=>{let log=document.getElementById('chatlog');log.innerHTML+=`<div>Ω: ${d.response}</div>`;updateBalance();});};
+document.getElementById('cmdsend').onclick=async()=>{let cmd=document.getElementById('cmdinput').value;let r=await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({command:cmd})});let d=await r.json();if(d.challenge){let ans=prompt(d.challenge);await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:ans})});}else{document.getElementById('cmdoutput').innerText=d.error;}};
+updateBalance();setInterval(updateBalance,5000);
+</script></body></html>
