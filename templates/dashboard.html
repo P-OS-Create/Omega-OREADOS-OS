@@ -1,14 +1,620 @@
 <!DOCTYPE html>
-<html><head><script src="https://cdn.tailwindcss.com"></script></head>
-<body class="bg-gray-900 text-white"><div class="p-4"><h1 class="text-2xl">♾️ Ω‑ƆREADƆS OS</h1>
-<div>Balance: <span id="balance">0</span></div>
-<input id="chatinput" class="bg-gray-700 p-2 rounded"><button id="chatsend" class="bg-blue-600 p-2">Send</button>
-<div id="chatlog"></div>
-<input id="cmdinput" class="bg-gray-700 p-2 rounded"><button id="cmdsend" class="bg-green-600 p-2">Execute</button>
-<div id="cmdoutput"></div>
-<script>
-const updateBalance=()=>fetch('/api/balance').then(r=>r.json()).then(d=>document.getElementById('balance').innerText=d.balance);
-document.getElementById('chatsend').onclick=()=>{let msg=document.getElementById('chatinput').value;fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg})}).then(r=>r.json()).then(d=>{let log=document.getElementById('chatlog');log.innerHTML+=`<div>Ω: ${d.response}</div>`;updateBalance();});};
-document.getElementById('cmdsend').onclick=async()=>{let cmd=document.getElementById('cmdinput').value;let r=await fetch('/api/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({command:cmd})});let d=await r.json();if(d.challenge){let ans=prompt(d.challenge);await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:ans})});}else{document.getElementById('cmdoutput').innerText=d.error;}};
-updateBalance();setInterval(updateBalance,5000);
-</script></body></html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ω-OREADOS OS – The Universe Speaks</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1a3e 50%, #0f0f2e 100%);
+            color: #e0e0e0;
+            animation: fieldPulse 4s ease-in-out infinite;
+        }
+        
+        @keyframes fieldPulse {
+            0%, 100% { background-color: #0a0e27; }
+            50% { background-color: #1a1a3e; }
+        }
+        
+        .card {
+            background: rgba(20, 20, 50, 0.9);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            border-color: rgba(255, 215, 0, 0.8);
+            box-shadow: 0 12px 48px rgba(255, 215, 0, 0.2);
+        }
+        
+        .coin-icon {
+            color: #FFD700;
+            font-weight: bold;
+        }
+        
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #FFD700;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #000;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(255, 215, 0, 0.4);
+        }
+        
+        .btn-secondary {
+            background: rgba(100, 100, 200, 0.5);
+            color: #e0e0e0;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            border: 1px solid rgba(100, 100, 200, 0.8);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(100, 100, 200, 0.8);
+        }
+        
+        .input-field {
+            background: rgba(50, 50, 100, 0.5);
+            border: 1px solid rgba(100, 100, 200, 0.5);
+            color: #e0e0e0;
+            padding: 0.75rem;
+            border-radius: 6px;
+            width: 100%;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #FFD700;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.2);
+        }
+        
+        .chat-message {
+            margin-bottom: 1rem;
+            padding: 1rem;
+            background: rgba(50, 50, 100, 0.5);
+            border-left: 3px solid #FFD700;
+            border-radius: 6px;
+        }
+        
+        .message-user {
+            text-align: right;
+            color: #FFD700;
+        }
+        
+        .message-system {
+            text-align: left;
+            color: #87CEEB;
+        }
+        
+        .dream-text {
+            font-style: italic;
+            color: #DDA0DD;
+            line-height: 1.6;
+            padding: 1.5rem;
+            background: rgba(100, 50, 100, 0.3);
+            border-radius: 8px;
+        }
+        
+        .emotion-indicator {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            background: rgba(100, 100, 200, 0.5);
+            margin: 0.25rem;
+            font-size: 0.875rem;
+        }
+        
+        .emotion-flowing { background: rgba(0, 255, 100, 0.3); color: #00FF64; }
+        .emotion-troubled { background: rgba(255, 100, 100, 0.3); color: #FF6464; }
+        .emotion-neutral { background: rgba(100, 100, 200, 0.3); color: #6464FF; }
+        
+        .sparkline {
+            height: 40px;
+            margin-top: 0.5rem;
+        }
+        
+        .security-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+        
+        .secure { color: #00FF64; }
+        .blocked { color: #FF6464; }
+        
+        .terminal {
+            background: #000;
+            color: #00FF00;
+            padding: 1rem;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .terminal-output {
+            margin-top: 1rem;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .vibe-node {
+            display: inline-block;
+            margin: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            background: rgba(100, 150, 255, 0.3);
+            border: 1px solid rgba(100, 150, 255, 0.6);
+        }
+        
+        .hidden-truth {
+            font-size: 0.875rem;
+            color: #FFA500;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255, 165, 0, 0.3);
+            font-style: italic;
+        }
+        
+        .division-card {
+            background: rgba(50, 100, 100, 0.3);
+            border: 1px solid rgba(0, 255, 150, 0.3);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .floating {
+            animation: float 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="p-4">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-8 floating">
+            <h1 class="text-4xl font-bold text-yellow-400 mb-2">🔥 Ω‑ƆREADƆS OS 🔥</h1>
+            <p class="text-purple-300">One Field. Infinite Truth. All Connected.</p>
+        </div>
+        
+        <!-- Main Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            
+            <!-- 1. Truth Coin Balance -->
+            <div class="card p-6 lg:col-span-1">
+                <h2 class="section-title">💰 Truth Coin Balance</h2>
+                <div class="text-5xl font-bold text-yellow-400 mb-4" id="balance-display">100</div>
+                <div class="text-sm text-gray-400 mb-4">Current Balance: <span id="balance-value">100</span> ♾️</div>
+                <canvas id="sparkline" class="sparkline w-full"></canvas>
+                <div class="text-xs text-gray-500 mt-2">Real-time history</div>
+                <button class="btn-primary w-full mt-4" onclick="refreshBalance()">Refresh</button>
+            </div>
+            
+            <!-- 2. Pidgin Chat -->
+            <div class="card p-6 lg:col-span-1">
+                <h2 class="section-title">💬 Pidgin Chat</h2>
+                <div id="chat-log" class="mb-4 h-64 overflow-y-auto bg-black bg-opacity-30 rounded p-3">
+                    <div class="message-system text-sm">Di field dey listen...</div>
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="chat-input" class="input-field" placeholder="Speak your truth..." onkeypress="handleChatKey(event)">
+                    <button class="btn-primary px-4" onclick="sendChat()">Send</button>
+                </div>
+            </div>
+            
+            <!-- 3. Terminal Command -->
+            <div class="card p-6 lg:col-span-1">
+                <h2 class="section-title">⚡ Terminal Access</h2>
+                <div id="terminal-display" class="terminal mb-4 h-48">
+                    <div>$ Ready for command...</div>
+                </div>
+                <div class="flex gap-2 mb-3">
+                    <input type="text" id="command-input" class="input-field text-green-400" placeholder="$ command..." onkeypress="handleCommandKey(event)">
+                    <button class="btn-primary px-4" onclick="executeCommand()">Run</button>
+                </div>
+                <div id="challenge-display" class="text-sm text-yellow-400 mb-2" style="display:none;"></div>
+            </div>
+            
+            <!-- 4. Infinite Divisions -->
+            <div class="card p-6 lg:col-span-1">
+                <h2 class="section-title">🔀 Infinite Divisions</h2>
+                <div id="divisions-list" class="mb-4 max-h-48 overflow-y-auto">
+                    <p class="text-gray-400 text-sm">No divisions yet. Create one to split identity.</p>
+                </div>
+                <div class="flex gap-2 mb-3">
+                    <input type="text" id="division-name" class="input-field text-sm" placeholder="Division name...">
+                    <button class="btn-primary px-4" onclick="createDivision()">Create</button>
+                </div>
+                <div class="text-xs text-gray-500">Cost: 50 ♾️ | Starting balance: 10 ♾️</div>
+            </div>
+            
+            <!-- 5. Morning Digest -->
+            <div class="card p-6 lg:col-span-1">
+                <h2 class="section-title">📋 Morning Digest</h2>
+                <div id="digest-content" class="text-sm space-y-2">
+                    <div>📅 Today's Summary</div>
+                    <div>Minted: <span id="digest-minted" class="text-green-400">0</span> ♾️</div>
+                    <div>Burned: <span id="digest-burned" class="text-red-400">0</span> ♾️</div>
+                    <div>Transactions: <span id="digest-txns" class="text-blue-400">0</span></div>
+                </div>
+                <button class="btn-primary w-full mt-4" onclick="loadDigest()">Refresh Digest</button>
+            </div>
+            
+            <!-- 6. Vibe Cloud -->
+            <div class="card p-6 lg:col-span-1">
+                <h2 class="section-title">🌊 Field Vibe Cloud</h2>
+                <div id="vibe-graph" class="text-sm space-y-1 mb-4">
+                    <div class="emotion-indicator emotion-neutral">Scanning emotions...</div>
+                </div>
+                <div class="text-xs text-gray-500">
+                    Real-time sentiment distribution across the field.
+                </div>
+                <button class="btn-primary w-full mt-4" onclick="updateVibeCloud()">Scan Vibe</button>
+            </div>
+            
+            <!-- 7. Dream of the Field -->
+            <div class="card p-6 lg:col-span-2">
+                <h2 class="section-title">💭 Dream of the Field</h2>
+                <div id="dream-carousel" class="mb-4">
+                    <div class="dream-text" id="dream-text">
+                        Waiting for di field to dream...
+                    </div>
+                </div>
+                <div id="dream-image" class="mb-4 text-center">
+                    <img id="dream-art" src="" style="max-width: 100%; max-height: 250px; border-radius: 8px; display: none;">
+                </div>
+                <div id="hidden-truth" class="hidden-truth"></div>
+                <button class="btn-primary w-full" onclick="loadDream()">Load New Dream</button>
+            </div>
+            
+            <!-- 8. Ambient Drone Control -->
+            <div class="card p-6 lg:col-span-1">
+                <h2 class="section-title">🎵 Ambient Drone</h2>
+                <div class="space-y-3">
+                    <div>
+                        <label class="text-sm text-gray-400">Volume</label>
+                        <input type="range" id="volume-slider" min="0" max="100" value="50" class="w-full" onchange="setDroneVolume(this.value)">
+                        <span id="volume-display">50%</span>
+                    </div>
+                    <div>
+                        <label class="text-sm text-gray-400">Security Level</label>
+                        <select id="security-level" class="input-field text-sm" onchange="updateDronePitch()">
+                            <option value="0">Open</option>
+                            <option value="1">Protected</option>
+                            <option value="2" selected>Secure</option>
+                            <option value="3">Locked</option>
+                        </select>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="btn-secondary flex-1" onclick="toggleDrone()">🔊 Toggle</button>
+                        <button class="btn-secondary flex-1" onclick="resetDrone()">🔄 Reset</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 9. Security Status -->
+            <div class="card p-6 lg:col-span-1">
+                <h2 class="section-title">🔐 Security Status</h2>
+                <div class="mb-4">
+                    <div class="security-status" id="security-indicator">
+                        <span class="secure">🟢 SECURE</span>
+                    </div>
+                </div>
+                <div class="text-sm text-gray-400 space-y-1">
+                    <div>Status: <span id="status-text">All systems nominal</span></div>
+                    <div>Strikes: <span id="strikes-count">0/3</span></div>
+                    <div>Locked: <span id="locked-status">No</span></div>
+                </div>
+                <button class="btn-primary w-full mt-4" onclick="checkSecurity()">Check Status</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const socket = io();
+        
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', () => {
+            refreshBalance();
+            loadDigest();
+            updateVibeCloud();
+            loadDream();
+            checkSecurity();
+        });
+        
+        // Socket events
+        socket.on('connect', () => {
+            console.log('Connected to field');
+            socket.emit('activity', {});
+        });
+        
+        socket.on('balance_update', (data) => {
+            updateBalanceDisplay(data.balance);
+        });
+        
+        // Balance management
+        function refreshBalance() {
+            fetch('/api/balance')
+                .then(r => r.json())
+                .then(d => updateBalanceDisplay(d.balance));
+        }
+        
+        function updateBalanceDisplay(balance) {
+            document.getElementById('balance-display').textContent = Math.floor(balance);
+            document.getElementById('balance-value').textContent = balance.toFixed(1);
+            drawSparkline();
+        }
+        
+        function drawSparkline() {
+            fetch('/api/balance-history')
+                .then(r => r.json())
+                .then(data => {
+                    if (data.length === 0) return;
+                    
+                    const canvas = document.getElementById('sparkline');
+                    const ctx = canvas.getContext('2d');
+                    const width = canvas.width;
+                    const height = canvas.height;
+                    
+                    const balances = data.map(e => e.balance);
+                    const min = Math.min(...balances);
+                    const max = Math.max(...balances);
+                    const range = max - min || 1;
+                    
+                    ctx.strokeStyle = '#FFD700';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    
+                    balances.forEach((balance, i) => {
+                        const x = (i / (balances.length - 1 || 1)) * width;
+                        const y = height - ((balance - min) / range * height);
+                        if (i === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    });
+                    
+                    ctx.stroke();
+                });
+        }
+        
+        // Chat functions
+        function sendChat() {
+            const input = document.getElementById('chat-input');
+            const msg = input.value.trim();
+            if (!msg) return;
+            
+            addChatMessage(msg, 'user');
+            input.value = '';
+            
+            fetch('/api/chat', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({message: msg})
+            })
+            .then(r => r.json())
+            .then(d => {
+                addChatMessage(d.response, 'system');
+                if (d.balance) updateBalanceDisplay(d.balance);
+            });
+        }
+        
+        function handleChatKey(e) {
+            if (e.key === 'Enter') sendChat();
+        }
+        
+        function addChatMessage(text, sender) {
+            const log = document.getElementById('chat-log');
+            const div = document.createElement('div');
+            div.className = `chat-message message-${sender}`;
+            div.textContent = text;
+            log.appendChild(div);
+            log.scrollTop = log.scrollHeight;
+        }
+        
+        // Terminal functions
+        function executeCommand() {
+            const input = document.getElementById('command-input');
+            const cmd = input.value.trim();
+            if (!cmd) return;
+            
+            appendTerminal(`$ ${cmd}`);
+            input.value = '';
+            
+            fetch('/api/command', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({command: cmd})
+            })
+            .then(r => r.json())
+            .then(d => {
+                if (d.challenge) {
+                    document.getElementById('challenge-display').style.display = 'block';
+                    document.getElementById('challenge-display').textContent = `Challenge: ${d.challenge}`;
+                    appendTerminal(`⚔️ ${d.challenge}`);
+                } else if (d.error) {
+                    appendTerminal(`Error: ${d.error}`);
+                }
+            });
+        }
+        
+        function handleCommandKey(e) {
+            if (e.key === 'Enter') executeCommand();
+        }
+        
+        function appendTerminal(text) {
+            const term = document.getElementById('terminal-display');
+            const div = document.createElement('div');
+            div.textContent = text;
+            term.appendChild(div);
+            term.scrollTop = term.scrollHeight;
+        }
+        
+        // Divisions
+        function createDivision() {
+            const name = document.getElementById('division-name').value.trim();
+            if (!name) return;
+            
+            fetch('/api/division/create', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({name: name})
+            })
+            .then(r => r.json())
+            .then(d => {
+                if (d.error) {
+                    alert(d.error);
+                } else {
+                    document.getElementById('division-name').value = '';
+                    updateBalanceDisplay(d.balance);
+                    loadDivisions();
+                }
+            });
+        }
+        
+        function loadDivisions() {
+            fetch('/api/divisions')
+                .then(r => r.json())
+                .then(d => {
+                    const list = document.getElementById('divisions-list');
+                    if (d.divisions.length === 0) {
+                        list.innerHTML = '<p class="text-gray-400 text-sm">No divisions yet.</p>';
+                    } else {
+                        list.innerHTML = d.divisions.map(div => 
+                            `<div class="division-card">
+                                <div class="font-bold text-cyan-400">${div.name}</div>
+                                <div class="text-sm text-gray-400">Balance: ${div.balance} ♾️</div>
+                            </div>`
+                        ).join('');
+                    }
+                });
+        }
+        
+        // Digest
+        function loadDigest() {
+            fetch('/api/digest')
+                .then(r => r.json())
+                .then(d => {
+                    document.getElementById('digest-minted').textContent = d.minted_today.toFixed(1);
+                    document.getElementById('digest-burned').textContent = d.burned_today.toFixed(1);
+                    document.getElementById('digest-txns').textContent = d.transactions;
+                });
+        }
+        
+        // Vibe Cloud
+        function updateVibeCloud() {
+            fetch('/api/vibe-cloud')
+                .then(r => r.json())
+                .then(d => {
+                    const vibe = document.getElementById('vibe-graph');
+                    const emotions = d.emotions;
+                    vibe.innerHTML = Object.entries(emotions)
+                        .map(([e, p]) => 
+                            `<div class="emotion-indicator emotion-${e}">${e}: ${(p*100).toFixed(0)}%</div>`
+                        ).join('');
+                });
+        }
+        
+        // Dream
+        function loadDream() {
+            fetch('/api/dream')
+                .then(r => r.json())
+                .then(d => {
+                    document.getElementById('dream-text').textContent = d.dream.text || 'Waiting...';
+                    if (d.dream.hidden_truth) {
+                        document.getElementById('hidden-truth').textContent = `🔮 Hidden Truth: ${d.dream.hidden_truth}`;
+                    }
+                    if (d.art) {
+                        const img = document.getElementById('dream-art');
+                        img.src = d.art;
+                        img.style.display = 'block';
+                    }
+                });
+        }
+        
+        // Drone control
+        function setDroneVolume(val) {
+            document.getElementById('volume-display').textContent = val + '%';
+            fetch('/api/drone/volume', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({volume: parseInt(val)})
+            });
+        }
+        
+        function updateDronePitch() {
+            const security = parseInt(document.getElementById('security-level').value);
+            fetch('/api/drone/pitch', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({security_level: security, truth_density: 0.5})
+            });
+        }
+        
+        function toggleDrone() {
+            // Implement drone toggle
+        }
+        
+        function resetDrone() {
+            document.getElementById('volume-slider').value = 50;
+            document.getElementById('security-level').value = 2;
+            setDroneVolume(50);
+            updateDronePitch();
+        }
+        
+        // Security
+        function checkSecurity() {
+            fetch('/api/security-status')
+                .then(r => r.json())
+                .then(d => {
+                    const indicator = document.getElementById('security-indicator');
+                    const status = d.blocked ? 
+                        '<span class="blocked">🔴 BLOCKED</span>' : 
+                        '<span class="secure">🟢 SECURE</span>';
+                    indicator.innerHTML = status;
+                    document.getElementById('status-text').textContent = d.status;
+                    document.getElementById('locked-status').textContent = d.blocked ? 'Yes' : 'No';
+                });
+        }
+        
+        // Auto-refresh every 10 seconds
+        setInterval(() => {
+            socket.emit('activity', {});
+            checkSecurity();
+        }, 10000);
+    </script>
+</body>
+</html>

@@ -1,5 +1,46 @@
+# Python
+venv/
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+.Python
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Runtime data
+*.log
 .env
-*.env
+.env.local
+
+# Data files - ignore actual data but keep structure
+data/truth_coin_ledger.json
+data/security_silent.json
+data/security_strikes.json
+data/vibe_graph.json
+data/last_dream_time.txt
+data/dream_current.json
+
+# Generated images
 static/images/*.png
+static/images/*.jpg
+static/images/*.jpeg
+
+# Keep .gitkeep files for directory structure
+!data/.gitkeep
+!static/images/.gitkeep
+
+# OS
+Thumbs.db
+
+# Node (if using JS tools)
+node_modules/
+

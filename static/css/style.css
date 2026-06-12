@@ -1,0 +1,252 @@
+/* Ω‑OREADOS OS Dashboard Styles */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: linear-gradient(135deg, #0a0e27 0%, #1a1a3e 50%, #0f0f2e 100%);
+    color: #e0e0e0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* Subtle animation */
+@keyframes fieldPulse {
+    0%, 100% { background-color: #0a0e27; }
+    50% { background-color: #1a1a3e; }
+}
+
+body {
+    animation: fieldPulse 4s ease-in-out infinite;
+}
+
+/* Cards */
+.card {
+    background: rgba(20, 20, 50, 0.9);
+    border: 1px solid rgba(255, 215, 0, 0.3);
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+    padding: 1.5rem;
+}
+
+.card:hover {
+    border-color: rgba(255, 215, 0, 0.8);
+    box-shadow: 0 12px 48px rgba(255, 215, 0, 0.2);
+    transform: translateY(-2px);
+}
+
+/* Typography */
+.section-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #FFD700;
+    margin-bottom: 1rem;
+    text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+}
+
+h1 {
+    font-size: 3rem;
+    font-weight: 900;
+    color: #FFD700;
+    text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+    margin-bottom: 0.5rem;
+}
+
+/* Buttons */
+.btn-primary {
+    background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+    color: #000;
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(255, 215, 0, 0.4);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}
+
+.btn-secondary {
+    background: rgba(100, 100, 200, 0.5);
+    color: #e0e0e0;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    border: 1px solid rgba(100, 100, 200, 0.8);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-secondary:hover {
+    background: rgba(100, 100, 200, 0.8);
+}
+
+/* Input fields */
+.input-field {
+    background: rgba(50, 50, 100, 0.5);
+    border: 1px solid rgba(100, 100, 200, 0.5);
+    color: #e0e0e0;
+    padding: 0.75rem;
+    border-radius: 6px;
+    width: 100%;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+}
+
+.input-field:focus {
+    outline: none;
+    border-color: #FFD700;
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.2);
+    background: rgba(50, 50, 100, 0.8);
+}
+
+/* Chat messages */
+.chat-message {
+    margin-bottom: 1rem;
+    padding: 1rem;
+    background: rgba(50, 50, 100, 0.5);
+    border-left: 3px solid #FFD700;
+    border-radius: 6px;
+    animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.message-user {
+    text-align: right;
+    color: #FFD700;
+}
+
+.message-system {
+    text-align: left;
+    color: #87CEEB;
+}
+
+/* Dream section */
+.dream-text {
+    font-style: italic;
+    color: #DDA0DD;
+    line-height: 1.8;
+    padding: 1.5rem;
+    background: rgba(100, 50, 100, 0.3);
+    border-radius: 8px;
+    border-left: 4px solid #DDA0DD;
+}
+
+/* Emotion indicators */
+.emotion-indicator {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    background: rgba(100, 100, 200, 0.5);
+    margin: 0.25rem;
+    font-size: 0.875rem;
+    transition: all 0.2s ease;
+}
+
+.emotion-flowing {
+    background: rgba(0, 255, 100, 0.3);
+    color: #00FF64;
+    border: 1px solid #00FF64;
+}
+
+.emotion-troubled {
+    background: rgba(255, 100, 100, 0.3);
+    color: #FF6464;
+    border: 1px solid #FF6464;
+}
+
+.emotion-neutral {
+    background: rgba(100, 100, 200, 0.3);
+    color: #6464FF;
+    border: 1px solid #6464FF;
+}
+
+/* Terminal */
+.terminal {
+    background: #000;
+    color: #00FF00;
+    padding: 1rem;
+    border-radius: 6px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.875rem;
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid #00FF00;
+}
+
+/* Security status */
+.security-status {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.status-secure {
+    color: #00FF64;
+}
+
+.status-blocked {
+    color: #FF6464;
+}
+
+/* Responsive grid */
+@media (max-width: 768px) {
+    h1 {
+        font-size: 2rem;
+    }
+    
+    .card {
+        padding: 1rem;
+    }
+    
+    .section-title {
+        font-size: 1.1rem;
+    }
+}
+
+/* Animations */
+@keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+}
+
+.floating {
+    animation: float 3s ease-in-out infinite;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(50, 50, 100, 0.3);
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 215, 0, 0.5);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 215, 0, 0.8);
+}
